@@ -1,5 +1,6 @@
 import {
   computeSky,
+  computeTransitPositions,
   houseFrom,
   separation,
   signIndex,
@@ -12,6 +13,7 @@ import { dignityOf, functionalRole } from "./reading";
 import { shadbala, type ShadbalaRow } from "./shadbala";
 import { drishtiOffsets } from "./drishti";
 import { DASHAGOCHAR_RULE_BOOK, RULE_BOOK_VERSION } from "./dasha-gochar-rulebook";
+import { identifyEnergizedPeriods } from "./dasha-gochar-annual";
 import { isValidTimeZone, utcToZonedParts, zonedToUtc } from "./time";
 import type {
   DashaGocharRequest,
@@ -19,6 +21,8 @@ import type {
   ReportSection,
   RuleFinding,
   TimingWindow,
+  AnnualActivationChart,
+  AnnualActivationPoint,
 } from "./dasha-gochar-types";
 import type { GrahaPosition, Vimshottari } from "./calc";
 
@@ -578,4 +582,115 @@ export async function generateDashaGocharReportServer(request: DashaGocharReques
     strength,
     scores,
   });
+}
+
+
+function civilDateOffset(startDate: string, days: number): string {
+  const [year, month, day] = startDate.split("-").map(Number);
+  const value = new Date(Date.UTC(year!, month! - 1, day! + days));
+  return [
+    value.getUTCFullYear(),
+    String(value.getUTCMonth() + 1).padStart(2, "0"),
+    String(value.getUTCDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function civilDateOneYearLater(startDate: string): string {
+  const [year, month, day] = startDate.split("-").map(Number);
+  const value = new Date(Date.UTC(year! + 1, month! - 1, day!));
+  if (value.getUTCMonth() !== month! - 1) value.setUTCDate(0);
+  return [
+    value.getUTCFullYear(),
+    String(value.getUTCMonth() + 1).padStart(2, "0"),
+    String(value.getUTCDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+export async function generateAnnualDashaGocharChartServer(
+  request: DashaGocharRequest,
+): Promise<AnnualActivationChart> {
+  if (!ALLOWED_FOCUS.has(request.focus)) throw new Error("Choose a valid chart focus.");
+  const profile = request.profile;
+  const startMoment = localDateAtNoon(request.analysisDate, profile.tz);
+  if (!isValidTimeZone(profile.tz)) throw new Error("The saved birth time zone is invalid.");
+  const birth = zonedToUtc(profile.year, profile.month, profile.day, profile.hour, profile.minute, profile.second, profile.tz);
+  if (Number.isNaN(birth.getTime()) || birth.getTime() >= startMoment.getTime()) {
+    throw new Error("The birth date and time must be valid and earlier than the chart start date.");
+  }
+  const birthParts = utcToZonedParts(birth, profile.tz);
+  if (
+    birthParts.year !== profile.year || birthParts.month !== profile.month || birthParts.day !== profile.day
+    || birthParts.hour !== profile.hour || birthParts.minute !== profile.minute || birthParts.second !== profile.second
+  ) throw new Error("The saved birth date or time is not valid in its time zone.");
+
+  const natalSky = computeSky(birth, profile.lat, profile.lon, profile.tz, profile.ayanamsa, profile.node);
+  const natalMoon = getPlanet(natalSky.grahas, "moon");
+  if (!natalMoon) throw new Error("The natal Moon could not be calculated.");
+  const lagnaSign = signIndex(natalSky.lagna);
+  const moonSign = signIndex(natalMoon.lon);
+  const av = ashtakavarga(natalSky.grahas, natalSky.lagna);
+  const strength = shadbala(natalSky, birth, profile.tz);
+  const ratios = Object.fromEntries(
+    strength.map((row) => [row.id, row.required > 0 ? row.total / row.required : 1]),
+  ) as Partial<Record<GrahaId, number>>;
+
+  const endDate = civilDateOneYearLater(request.analysisDate);
+  const [year, month, day] = request.analysisDate.split("-").map(Number);
+  const [endYear, endMonth, endDay] = endDate.split("-").map(Number);
+  const totalDays = Math.round((Date.UTC(endYear!, endMonth! - 1, endDay!) - Date.UTC(year!, month! - 1, day!)) / 86_400_000);
+  const sampleIntervalDays = 3;
+  const offsets: number[] = [];
+  for (let offset = 0; offset <= totalDays; offset += sampleIntervalDays) offsets.push(offset);
+  if (offsets[offsets.length - 1] !== totalDays) offsets.push(totalDays);
+
+  const points: AnnualActivationPoint[] = [];
+  for (const offset of offsets) {
+    const date = civilDateOffset(request.analysisDate, offset);
+    const moment = localDateAtNoon(date, profile.tz);
+    const transit = computeTransitPositions(moment, profile.ayanamsa, profile.node);
+    const dasha = vimshottari(birth, natalMoon.lon, moment);
+    if (!dasha) continue;
+    const scores = calculateDashaGocharScores({
+      natal: natalSky.grahas,
+      transit,
+      lagnaSign,
+      moonSign,
+      dasha,
+      sarva: av.sarva,
+      shadbalaRatios: ratios,
+      focus: request.focus,
+    });
+    points.push({
+      date,
+      score: scores.selectedScore,
+      natalPromise: scores.components.natalPromise,
+      dashaSupport: scores.components.dashaSupport,
+      transitSupport: scores.components.transitSupport,
+      ashtakavargaSupport: scores.components.ashtakavargaSupport,
+      mahadasha: GRAHA_NAME[dasha.mahadasha.lord],
+      antardasha: GRAHA_NAME[dasha.antardasha.lord],
+      pratyantar: GRAHA_NAME[dasha.pratyantar.lord],
+    });
+  }
+
+  if (points.length < 2) throw new Error("Gochar could not produce enough samples for a one-year chart.");
+  const activation = identifyEnergizedPeriods(points, sampleIntervalDays);
+  const focusLabel = request.focus === "overall"
+    ? "Overall"
+    : ANALYSIS_DOMAINS.find((domain) => domain.id === request.focus)?.label ?? "Overall";
+
+  return {
+    generatedAt: new Date().toISOString(),
+    startDate: request.analysisDate,
+    endDate,
+    focus: request.focus,
+    focusLabel,
+    threshold: activation.threshold,
+    points,
+    periods: activation.periods,
+    highEnergyPeriodsFound: activation.highEnergyPeriodsFound,
+    summary: activation.summary,
+    sampleIntervalDays,
+    methodology: "Each point is recalculated at local noon from the saved D1 birth chart, active Vimshottari Mahadasha/Antardasha/Pratyantardasha, sidereal Gochar and Sarvashtakavarga. The combined index retains the existing weights: natal promise 30%, Dasha 35%, Gochar 25%, Sarvashtakavarga 10%. The year is sampled every 3 calendar days; window boundaries are approximate to that interval. This is a traditional-astrology support index, not a probability or scientifically validated forecast.",
+  };
 }

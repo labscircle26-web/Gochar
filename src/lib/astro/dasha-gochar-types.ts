@@ -25,6 +25,45 @@ export type DashaGocharRequest = {
   focus: AnalysisFocus;
 };
 
+export type AnnualActivationPoint = {
+  date: string;
+  score: number;
+  natalPromise: number;
+  dashaSupport: number;
+  transitSupport: number;
+  ashtakavargaSupport: number;
+  mahadasha: string;
+  antardasha: string;
+  pratyantar: string;
+};
+
+export type AnnualEnergizedPeriod = {
+  startDate: string;
+  endDate: string;
+  peakDate: string;
+  peakScore: number;
+  averageScore: number;
+  mahadasha: string;
+  antardasha: string;
+  pratyantar: string;
+  level: "high" | "relative";
+};
+
+export type AnnualActivationChart = {
+  generatedAt: string;
+  startDate: string;
+  endDate: string;
+  focus: AnalysisFocus;
+  focusLabel: string;
+  threshold: number;
+  points: AnnualActivationPoint[];
+  periods: AnnualEnergizedPeriod[];
+  highEnergyPeriodsFound: boolean;
+  summary: string;
+  sampleIntervalDays: number;
+  methodology: string;
+};
+
 export type ReportSection = { title: string; body: string };
 export type TimingWindow = { period: string; theme: string; rationale: string };
 

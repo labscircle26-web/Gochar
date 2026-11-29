@@ -53,4 +53,5 @@ jobs:
             src/lib/auth/sign-in-gate.test.ts \
             src/lib/astro/personal-alerts.test.ts \
             src/lib/astro/dasha-gochar.test.ts \
-            src/lib/astro/dasha-gochar-rulebook.test.ts
+            src/lib/astro/dasha-gochar-rulebook.test.ts \
+            src/lib/astro/dasha-gochar-annual.test.ts

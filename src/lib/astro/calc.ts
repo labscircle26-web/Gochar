@@ -295,6 +295,36 @@ export type SkySnapshot = {
   panchang: Panchang;
 };
 
+/**
+ * Lightweight geocentric sidereal planet positions for repeated transit scans.
+ * Unlike computeSky, this deliberately skips sunrise and Panchang boundary searches.
+ */
+export function computeTransitPositions(
+  date: Date,
+  ayanamsaId: AyanamsaId,
+  nodeMode: NodeMode,
+): GrahaPosition[] {
+  const siderealAt = (tropical: number, when: Date) =>
+    norm(tropical - ayanamsaDegrees(when, ayanamsaId));
+  const grahas: GrahaPosition[] = PLANETS.map(({ id, body }) => {
+    const place = tropicalPlace(body, date);
+    const speed = dailySpeed((when) => siderealAt(tropicalPlace(body, when).lon, when), date);
+    return {
+      id,
+      lon: siderealAt(place.lon, date),
+      lat: place.lat,
+      speed,
+      retro: id !== "sun" && id !== "moon" && speed < 0,
+    };
+  });
+  const nodeTropical = (when: Date) => (nodeMode === "mean" ? meanNodeTropical(when) : trueNodeTropical(when));
+  const rahuSpeed = dailySpeed((when) => siderealAt(nodeTropical(when), when), date);
+  const rahuLon = siderealAt(nodeTropical(date), date);
+  grahas.push({ id: "rahu", lon: rahuLon, lat: 0, speed: rahuSpeed, retro: rahuSpeed < 0 });
+  grahas.push({ id: "ketu", lon: norm(rahuLon + 180), lat: 0, speed: rahuSpeed, retro: rahuSpeed < 0 });
+  return grahas;
+}
+
 export function computeSky(
   date: Date,
   latitude: number,
