@@ -1,4 +1,4 @@
-import type { AnalysisFocus } from "./dasha-gochar-types";
+import type { AnalysisFocus } from "./dasha-gochar";
 
 export type ActivationPoint = {
   date: string;
@@ -90,6 +90,15 @@ export function identifyEnergizedPeriods(
   const sorted = points.map((point) => point.score).sort((a, b) => a - b);
   const percentileIndex = Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * 0.75));
   const threshold = Math.max(62, Math.round(sorted[percentileIndex]!));
+  const scoreSpread = sorted[sorted.length - 1]! - sorted[0]!;
+  if (scoreSpread < 3) {
+    return {
+      threshold,
+      periods: [],
+      highEnergyPeriodsFound: false,
+      summary: "No pronounced peaks were found in this year. The combined activation score stays relatively even.",
+    };
+  }
   const runs: ActivationPoint[][] = [];
   let run: ActivationPoint[] = [];
   for (const point of points) {
