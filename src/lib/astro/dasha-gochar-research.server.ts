@@ -448,7 +448,7 @@ function createRuleReport(args: {
   strength: ShadbalaRow[];
   scores: DashaGocharReport["scores"];
 }): DashaGocharReport {
-  const { request, analysisMoment, natal, transit, lagnaSign, moonSign, dasha, sarva, strength, scores } = args;
+  const { request, natal, transit, lagnaSign, moonSign, dasha, sarva, strength, scores } = args;
   const selectedDomain = request.focus === "overall"
     ? undefined
     : ANALYSIS_DOMAINS.find((domain) => domain.id === request.focus);
