@@ -530,6 +530,7 @@ function createRuleReport(args: {
     ruleBookVersion: RULE_BOOK_VERSION,
     researchMode: "rules",
     methodology: scores.methodology,
+    monthlyConclusions: [],
   };
 }
 
