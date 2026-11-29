@@ -644,6 +644,12 @@ function SkyScreen() {
           }}
           note={settings.division === "navamsa" ? "Shown on the rashi chart. Navamsa houses are not the houses of this drishti." : null}
         />
+        <Link
+          to="/analysis"
+          className="gochar-mobile-analysis-link col-span-2 inline-flex h-11 w-full items-center justify-center rounded-md border border-seal/40 bg-card px-3 text-sm font-semibold text-seal"
+        >
+          Dasha × Gochar Analysis
+        </Link>
       </div>
       </div>
 

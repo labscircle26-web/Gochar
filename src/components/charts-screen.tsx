@@ -154,12 +154,20 @@ export function ChartsScreen() {
           <p className="text-xs font-semibold uppercase tracking-widest text-seal">Saved</p>
           <h1 className="mt-1 font-display text-5xl leading-none">Birth charts</h1>
         </div>
-        <Link
-          to="/"
-          className="inline-flex h-14 items-center justify-center rounded-md bg-seal px-5 text-base font-semibold text-seal-ink"
-        >
-          Live sky
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/analysis"
+            className="inline-flex h-12 items-center justify-center rounded-md border border-seal/40 bg-card px-4 text-sm font-semibold text-seal"
+          >
+            Dasha × Gochar
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex h-14 items-center justify-center rounded-md bg-seal px-5 text-base font-semibold text-seal-ink"
+          >
+            Live sky
+          </Link>
+        </div>
       </div>
       <p className="mt-2 max-w-xl text-sm text-muted">
         Birth date, time, place, ayanamsa, and nodes, kept on this device. Swipe left, or press the phone back button twice, for the live sky.
