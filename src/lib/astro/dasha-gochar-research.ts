@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
 import type { AnnualActivationChart, DashaGocharRequest, DashaGocharReport, ResearchProfileInput } from "./dasha-gochar-types";
 
 export type { DashaGocharRequest, DashaGocharReport, ResearchProfileInput } from "./dasha-gochar-types";
@@ -34,7 +33,6 @@ function parseRequest(value: unknown): DashaGocharRequest {
 }
 
 export const generateDashaGocharReport = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator((value: unknown) => parseRequest(value))
   .handler(async ({ data }): Promise<DashaGocharReport> => {
     const { generateDashaGocharReportServer } = await import("./dasha-gochar-research.server");
@@ -43,7 +41,6 @@ export const generateDashaGocharReport = createServerFn({ method: "POST" })
 
 
 export const generateAnnualDashaGocharChart = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator((value: unknown) => parseRequest(value))
   .handler(async ({ data }): Promise<AnnualActivationChart> => {
     const { generateAnnualDashaGocharChartServer } = await import("./dasha-gochar-research.server");

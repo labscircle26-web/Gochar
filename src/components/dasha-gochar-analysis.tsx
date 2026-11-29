@@ -238,18 +238,10 @@ export function DashaGocharAnalysis() {
           </section>
         ) : null}
         {error ? (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">
-            {error === "Unauthorized" ? (
-              <span>Sign in to run a private chart report. <Link to="/login" className="ml-1 underline underline-offset-2">Sign in</Link></span>
-            ) : error}
-          </div>
+          <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">{error}</div>
         ) : null}
         {chartError ? (
-          <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">
-            {chartError === "Unauthorized" ? (
-              <span>Sign in to generate a private annual chart. <Link to="/login" className="ml-1 underline underline-offset-2">Sign in</Link></span>
-            ) : chartError}
-          </div>
+          <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-950/20 px-4 py-3 text-sm text-rose-100">{chartError}</div>
         ) : null}
         {chartBusy ? (
           <section className="mt-5 rounded-xl border border-seal/20 bg-card p-5" aria-live="polite">
