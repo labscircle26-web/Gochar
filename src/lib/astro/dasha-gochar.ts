@@ -1,9 +1,9 @@
 import type { GrahaId } from "./constants";
 import { SIGN_LORD } from "./constants.ts";
-import type { GrahaPosition, Vimshottari } from "./calc";
-import { houseFrom, signIndex } from "./calc";
-import { drishtiOffsets } from "./drishti";
-import { dignityOf, functionalRole, isCombust } from "./reading";
+import type { GrahaPosition, Vimshottari } from "./calc.ts";
+import { houseFrom, signIndex } from "./calc.ts";
+import { drishtiOffsets } from "./drishti.ts";
+import { dignityOf, functionalRole, isCombust } from "./reading.ts";
 
 export type AnalysisDomainId =
   | "career"
