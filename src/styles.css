@@ -672,3 +672,68 @@
     display: none;
   }
 }
+
+
+@media (min-width: 1280px) {
+  .dasha-analysis-page {
+    width: auto;
+    max-width: none;
+    margin-left: 238px;
+    margin-right: 0;
+    padding: 2rem 2.5rem 3rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .gochar-mobile-analysis-link {
+    display: none !important;
+  }
+}
+
+@media print {
+  html, body {
+    background: #fff !important;
+    color: #111 !important;
+    color-scheme: light;
+  }
+
+  .gochar-desktop-sidebar,
+  .gochar-mobile-analysis-link,
+  .dasha-analysis-page > header > a,
+  .dasha-analysis-page .print\:hidden,
+  .dasha-analysis-page > p:last-child {
+    display: none !important;
+  }
+
+  .dasha-analysis-page {
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111 !important;
+  }
+
+  .dasha-report,
+  .dasha-report section,
+  .dasha-report article,
+  .dasha-report aside {
+    break-inside: avoid;
+    color: #111 !important;
+    background: #fff !important;
+    border-color: #ddd !important;
+    box-shadow: none !important;
+  }
+
+  .dasha-report p,
+  .dasha-report h2,
+  .dasha-report h3,
+  .dasha-report h4,
+  .dasha-report strong,
+  .dasha-report span,
+  .dasha-report li {
+    color: #111 !important;
+    text-shadow: none !important;
+  }
+
+  .dasha-report a {
+    color: #333 !important;
+  }
+}

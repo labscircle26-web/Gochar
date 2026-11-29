@@ -20,8 +20,8 @@ import {
   type AyanamsaId,
   type GrahaId,
   type NodeMode,
-} from "./constants";
-import { utcToZonedParts, zonedToUtc } from "./time";
+} from "./constants.ts";
+import { utcToZonedParts, zonedToUtc } from "./time.ts";
 
 const DEG = Math.PI / 180;
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;

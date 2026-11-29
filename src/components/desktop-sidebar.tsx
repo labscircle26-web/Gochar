@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 type DesktopSidebarProps = {
-  active: "sky" | "charts";
+  active: "sky" | "charts" | "analysis";
 };
 
 const itemClass = "gochar-side-link";
@@ -24,7 +24,7 @@ export function DesktopSidebar({ active }: DesktopSidebarProps) {
           <span className="gochar-side-icon">◉</span>
           Live sky
         </Link>
-        <a href="/#transit-chart" className={active === "sky" ? itemClass : itemClass}>
+        <a href="/#transit-chart" className={itemClass}>
           <span className="gochar-side-icon">⌖</span>
           Transit chart
         </a>
@@ -43,6 +43,10 @@ export function DesktopSidebar({ active }: DesktopSidebarProps) {
         <Link to="/charts" className={active === "charts" ? activeClass : itemClass}>
           <span className="gochar-side-icon">▦</span>
           Birth charts
+        </Link>
+        <Link to="/analysis" className={active === "analysis" ? activeClass : itemClass}>
+          <span className="gochar-side-icon">✧</span>
+          Dasha × Gochar
         </Link>
       </nav>
 
