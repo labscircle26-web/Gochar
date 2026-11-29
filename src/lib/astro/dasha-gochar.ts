@@ -1,5 +1,5 @@
 import type { GrahaId } from "./constants";
-import { SIGN_LORD } from "./constants";
+import { SIGN_LORD } from "./constants.ts";
 import type { GrahaPosition, Vimshottari } from "./calc";
 import { houseFrom, signIndex } from "./calc";
 import { drishtiOffsets } from "./drishti";

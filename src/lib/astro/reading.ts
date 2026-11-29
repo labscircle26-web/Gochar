@@ -9,8 +9,8 @@ import {
   RASHIS,
   SIGN_LORD,
   type GrahaId,
-} from "./constants";
-import { type GrahaPosition, degInSign, houseFrom, nakshatraIndex, padaOf, separation, signIndex } from "./calc";
+} from "./constants.ts";
+import { type GrahaPosition, degInSign, houseFrom, nakshatraIndex, padaOf, separation, signIndex } from "./calc.ts";
 
 export type Dignity = "deep exaltation" | "moolatrikona" | "exalted" | "deep debilitation" | "debilitated" | "own sign";
 
