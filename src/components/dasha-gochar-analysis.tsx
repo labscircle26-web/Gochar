@@ -103,10 +103,10 @@ export function DashaGocharAnalysis() {
       <main className="dasha-analysis-page min-h-screen w-full px-4 py-6 sm:px-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.23em] text-seal">Research workspace · Parashari framework</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.23em] text-seal">Rule engine · Parashari framework</p>
             <h1 className="mt-1 font-display text-4xl leading-none sm:text-5xl">Dasha × Gochar Analysis</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted">
-              Combine the saved Janma chart, live Vimshottari periods and selected-date transits with sourced Vedic astrology research.
+              Combine the saved Janma chart, live Vimshottari periods and selected-date transits using Gochar's built-in Jyotish rule engine. No external AI call is used.
             </p>
           </div>
           <Link to="/charts" className={button}>Birth charts</Link>
