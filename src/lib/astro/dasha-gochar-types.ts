@@ -1,5 +1,6 @@
 import type { AyanamsaId, NodeMode } from "./constants";
-import type { AnalysisFocus, DashaGocharScores } from "./dasha-gochar";
+import type { AnalysisFocus, AnalysisDomainId, DashaGocharScores } from "./dasha-gochar";
+import type { RuleDefinition } from "./dasha-gochar-rulebook";
 
 export type ResearchProfileInput = {
   id: string;
@@ -24,9 +25,18 @@ export type DashaGocharRequest = {
   focus: AnalysisFocus;
 };
 
-export type ResearchSource = { title: string; url: string; domain: string };
 export type ReportSection = { title: string; body: string };
 export type TimingWindow = { period: string; theme: string; rationale: string };
+
+export type RuleFinding = {
+  id: string;
+  domainId: AnalysisDomainId | "general";
+  domainLabel: string;
+  title: string;
+  tone: "supportive" | "challenging" | "mixed" | "informational";
+  statement: string;
+  evidence: string[];
+};
 
 export type DashaGocharReport = {
   generatedAt: string;
@@ -40,7 +50,9 @@ export type DashaGocharReport = {
   timingWindows: TimingWindow[];
   watchouts: string[];
   researchNotes: string[];
-  sources: ResearchSource[];
-  researchMode: "live";
+  findings: RuleFinding[];
+  rulesApplied: RuleDefinition[];
+  ruleBookVersion: string;
+  researchMode: "rules";
   methodology: string;
 };
