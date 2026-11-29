@@ -46,6 +46,14 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Keep the debug signing certificate stable between GitHub builds.
+      # The first build creates the keystore; Actions caches it for later APK updates.
+      - name: Restore stable Gochar debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: gochar-android-debug-keystore-v1
+
       - name: Prepare Gochar launcher icon
         run: |
           mkdir -p android/app/src/main/res/drawable-nodpi

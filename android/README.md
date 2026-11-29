@@ -4,7 +4,8 @@ This Android project creates an installable APK named `Gochar.apk`.
 
 - Package ID: `in.gochar.app`
 - Display name: `Gochar`
-- The app opens the live Gochar web app at `https://gochar-three.vercel.app/`.
+- The APK launches a native Android Activity containing Gochar in an embedded WebView; it is not a Chrome shortcut or browser tab.
+- The app starts at `https://gochar-new.vercel.app/`. Both official Gochar aliases (`gochar-new.vercel.app` and `gochar-three.vercel.app`) stay inside the app through canonical redirects. Only external links are opened in Android's browser.
 - An internet connection is required for live transit calculations and account/server features.
 - Personal Transit Alerts are calculated on the device from locally saved birth charts. Android schedules local reminders one day before and at the event time, including when Gochar is closed. Pending reminders are restored after a device restart.
 - Notifications require the user to grant Android's notification permission. The app does not send birth details to a push-notification provider.

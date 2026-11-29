@@ -25,8 +25,16 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {
-    private static final String APP_URL = "https://gochar-three.vercel.app/";
-    private static final String APP_HOST = "gochar-three.vercel.app";
+    // Use the stable production alias. Keep both official aliases internal because
+    // Vercel may redirect between them during canonical-domain routing.
+    private static final String APP_URL = "https://gochar-new.vercel.app/";
+
+    private static boolean isGocharHost(String host) {
+        if (host == null) return false;
+        return "gochar-new.vercel.app".equalsIgnoreCase(host)
+                || "gochar-three.vercel.app".equalsIgnoreCase(host)
+                || "gochar-68guwwoi6-circle-team-13a32529.vercel.app".equalsIgnoreCase(host);
+    }
 
     private WebView webView;
     private ProgressBar progress;
@@ -71,7 +79,7 @@ public final class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " GocharAndroid/1.0.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " GocharAndroid/1.0.3");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -85,13 +93,18 @@ public final class MainActivity extends Activity {
         offlinePanel = createOfflinePanel();
 
         webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
+            private boolean routeUrl(Uri uri) {
+                if (uri == null) return true;
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-                if ("https".equalsIgnoreCase(scheme) && APP_HOST.equalsIgnoreCase(uri.getHost())) {
+
+                // Keep the official Gochar production aliases in this native
+                // Activity, including canonical redirects between the aliases.
+                if ("https".equalsIgnoreCase(scheme) && isGocharHost(uri.getHost())) {
                     return false;
                 }
+
+                // Only URLs outside Gochar are handed to Android's browser or
+                // the appropriate phone/email application.
                 if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
                         || "tel".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)) {
                     try {
@@ -102,6 +115,21 @@ public final class MainActivity extends Activity {
                     return true;
                 }
                 return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return routeUrl(request.getUrl());
+            }
+
+            // Keep the legacy callback covered on older Android WebView versions.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                try {
+                    return routeUrl(Uri.parse(url));
+                } catch (Exception ignored) {
+                    return true;
+                }
             }
 
             @Override
