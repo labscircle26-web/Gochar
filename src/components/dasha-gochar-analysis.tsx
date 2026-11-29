@@ -31,24 +31,6 @@ function ScoreRing({ score, label }: { score: number; label: string }) {
   );
 }
 
-function CitedBody({ text, sources, className }: { text: string; sources: DashaGocharReport["sources"]; className: string }) {
-  const parts = text.split(/(\[\[\d+\]\]\(https?:\/\/[^)\s]+\))/g);
-  return (
-    <p className={className}>
-      {parts.map((part, index) => {
-        const match = part.match(/^\[\[(\d+)\]\]\((https?:\/\/[^)\s]+)\)$/);
-        if (!match) return part;
-        const source = sources.find((item) => item.url === match[2]);
-        return source ? (
-          <a key={index} href={source.url} target="_blank" rel="noopener noreferrer" className="ml-1 text-seal underline decoration-seal/40 underline-offset-2">
-            [{match[1]}]
-          </a>
-        ) : part;
-      })}
-    </p>
-  );
-}
-
 function ScoreBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="grid gap-1">
@@ -174,8 +156,8 @@ export function DashaGocharAnalysis() {
             <div className="flex items-center gap-3">
               <span className="h-3 w-3 animate-pulse rounded-full bg-seal" />
               <div>
-                <h2 className="font-display text-2xl">Researching the chart</h2>
-                <p className="text-sm text-muted">Calculating Dasha and Gochar, then comparing classical references and modern interpretations on the live web.</p>
+                <h2 className="font-display text-2xl">Running the rule engine</h2>
+                <p className="text-sm text-muted">Calculating Dasha and Gochar, then evaluating natal promise, planetary lordships, aspects and the rule catalogue.</p>
               </div>
             </div>
           </section>
@@ -186,7 +168,7 @@ export function DashaGocharAnalysis() {
             <section className="rounded-xl border border-seal/25 bg-[#101827] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">Live web research · {report.analysisDate}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">Rule-based Jyotish engine · {report.analysisDate}</p>
                   <h2 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">{report.headline}</h2>
                   <p className="mt-1 text-xs text-muted">{report.profileName} · {report.focus === "overall" ? "Overall" : ANALYSIS_DOMAINS.find((domain) => domain.id === report.focus)?.label} · Generated {new Date(report.generatedAt).toLocaleString()}</p>
                 </div>
@@ -202,7 +184,7 @@ export function DashaGocharAnalysis() {
                 <ScoreRing score={report.scores.components.transitSupport} label="Gochar support" />
                 <ScoreRing score={report.scores.components.ashtakavargaSupport} label="Ashtakavarga" />
               </div>
-              <CitedBody text={report.executiveSummary} sources={report.sources} className="mt-3 text-sm leading-relaxed text-ink" />
+              <p className="mt-3 text-sm leading-relaxed text-ink">{report.executiveSummary}</p>
               <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
                 {report.methodology} The number is a symbolic astrology support index, not a probability of an event.
               </p>
@@ -231,26 +213,51 @@ export function DashaGocharAnalysis() {
 
             <section className="grid gap-3 lg:grid-cols-[1.25fr_0.75fr]">
               <div className="rounded-xl border border-line bg-card p-4 sm:p-5">
-                <h3 className="font-display text-3xl">Research findings</h3>
+                <h3 className="font-display text-3xl">Bot analysis</h3>
+                <p className="mt-1 text-xs text-muted">Each conclusion is generated from Gochar's explicit rule checks and the chart evidence shown below.</p>
                 <div className="mt-3 grid gap-4">
                   {report.sections.map((section) => (
                     <div key={section.title} className="border-t border-line pt-3 first:border-0 first:pt-0">
                       <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-seal">{section.title}</h4>
-                      <CitedBody text={section.body} sources={report.sources} className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink" />
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{section.body}</p>
                     </div>
                   ))}
+                </div>
+                <div className="mt-5 border-t border-line pt-4">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-seal">Triggered chart rules</h4>
+                  <div className="mt-3 grid gap-3">
+                    {report.findings
+                      .filter((finding) => report.focus === "overall" || finding.domainId === report.focus)
+                      .slice(0, 12)
+                      .map((finding, index) => (
+                        <div key={finding.id + finding.domainId + index} className="rounded-lg border border-line bg-[#101827]/60 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <strong className="text-sm text-ink">{finding.title}</strong>
+                            <span className="text-[10px] uppercase tracking-wide text-muted">{finding.tone}</span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-muted">{finding.domainLabel} · {finding.statement}</p>
+                          {finding.evidence.length ? (
+                            <ul className="mt-2 grid gap-1 pl-4 text-xs text-ink/80">
+                              {finding.evidence.slice(0, 5).map((item, evidenceIndex) => (
+                                <li key={evidenceIndex} className="list-disc">{item}</li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      ))}
+                  </div>
                 </div>
               </div>
               <aside className="grid content-start gap-3">
                 {report.timingWindows.length ? (
                   <section className="rounded-xl border border-line bg-card p-4">
-                    <h3 className="font-display text-2xl">Timing windows</h3>
+                    <h3 className="font-display text-2xl">Current Dasha periods</h3>
                     <div className="mt-2 grid gap-3">
                       {report.timingWindows.map((window, index) => (
                         <div key={window.period + index} className="border-t border-line pt-2 first:border-0 first:pt-0">
                           <p className="text-xs font-semibold text-seal">{window.period}</p>
                           <p className="mt-1 text-sm font-semibold">{window.theme}</p>
-                          <CitedBody text={window.rationale} sources={report.sources} className="mt-1 text-xs leading-relaxed text-muted" />
+                          <p className="mt-1 text-xs leading-relaxed text-muted">{window.rationale}</p>
                         </div>
                       ))}
                     </div>
@@ -266,23 +273,24 @@ export function DashaGocharAnalysis() {
                 ) : null}
                 {report.researchNotes.length ? (
                   <section className="rounded-xl border border-line bg-card p-4">
-                    <h3 className="font-display text-2xl">Research notes</h3>
+                    <h3 className="font-display text-2xl">Engine notes</h3>
                     <ul className="mt-2 grid gap-2 pl-4 text-sm text-muted">
                       {report.researchNotes.map((item, index) => <li key={index} className="list-disc">{item}</li>)}
                     </ul>
                   </section>
                 ) : null}
                 <section className="rounded-xl border border-seal/20 bg-[#101827] p-4">
-                  <h3 className="font-display text-2xl">Sources checked</h3>
-                  {report.sources.length ? (
-                    <ol className="mt-2 grid gap-2">
-                      {report.sources.map((source) => (
-                        <li key={source.url}>
-                          <a className="break-all text-xs text-seal underline decoration-seal/30 underline-offset-4 hover:decoration-seal" href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : <p className="mt-2 text-xs text-muted">The research response did not return a source list. Treat source-specific claims as unverified.</p>}
+                  <h3 className="font-display text-2xl">Bot rule engine</h3>
+                  <p className="mt-1 text-xs text-muted">Rules pack v{report.ruleBookVersion} · {report.rulesApplied.length} rule families evaluated · No external AI call</p>
+                  <div className="mt-3 grid gap-3">
+                    {report.rulesApplied.map((rule) => (
+                      <div key={rule.id} className="border-t border-line pt-2 first:border-0 first:pt-0">
+                        <strong className="text-xs text-ink">{rule.title}</strong>
+                        <p className="mt-1 text-[11px] leading-relaxed text-muted">Checks: {rule.checks}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-ink/80">How it is interpreted: {rule.interpretation}</p>
+                      </div>
+                    ))}
+                  </div>
                 </section>
               </aside>
             </section>
@@ -290,7 +298,7 @@ export function DashaGocharAnalysis() {
         ) : null}
 
         <p className="mt-5 text-[11px] leading-relaxed text-muted">
-          Gochar uses the sidereal settings from the saved profile. The calculation engine supplies chart facts; live research supplies interpretations and references. Astrology is a traditional belief system, not a scientifically validated way to predict events.
+          Gochar uses the sidereal settings from the saved profile. The deterministic rule engine evaluates chart facts, applies explicit Jyotish rules and produces the interpretations and score without an external AI request. Astrology is a traditional belief system, not a scientifically validated way to predict events.
         </p>
       </main>
     </>
