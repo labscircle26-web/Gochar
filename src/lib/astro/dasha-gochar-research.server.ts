@@ -15,8 +15,10 @@ import { drishtiOffsets } from "./drishti";
 import { DASHAGOCHAR_RULE_BOOK, RULE_BOOK_VERSION } from "./dasha-gochar-rulebook";
 import { identifyEnergizedPeriods } from "./dasha-gochar-annual";
 import { isValidTimeZone, utcToZonedParts, zonedToUtc } from "./time";
+import { buildMonthlyConclusion, getMonthlySampleDates } from "./dasha-gochar-monthly";
 import type {
   DashaGocharRequest,
+  MonthlyConclusion,
   DashaGocharReport,
   ReportSection,
   RuleFinding,
@@ -533,11 +535,12 @@ function createRuleReport(args: {
 
 export async function generateDashaGocharReportServer(request: DashaGocharRequest): Promise<DashaGocharReport> {
   if (!ALLOWED_FOCUS.has(request.focus)) throw new Error("Choose a valid report focus.");
-  const analysisMoment = localDateAtNoon(request.analysisDate, request.profile.tz);
+  const startMoment = localDateAtNoon(request.analysisDate, request.profile.tz);
   const profile = request.profile;
   if (!isValidTimeZone(profile.tz)) throw new Error("The saved birth time zone is invalid.");
+
   const birth = zonedToUtc(profile.year, profile.month, profile.day, profile.hour, profile.minute, profile.second, profile.tz);
-  if (Number.isNaN(birth.getTime()) || birth.getTime() >= analysisMoment.getTime()) {
+  if (Number.isNaN(birth.getTime()) || birth.getTime() >= startMoment.getTime()) {
     throw new Error("The birth date and time must be valid and earlier than the analysis date.");
   }
   const birthParts = utcToZonedParts(birth, profile.tz);
@@ -547,43 +550,75 @@ export async function generateDashaGocharReportServer(request: DashaGocharReques
   ) throw new Error("The saved birth date or time is not valid in its time zone.");
 
   const natalSky = computeSky(birth, profile.lat, profile.lon, profile.tz, profile.ayanamsa, profile.node);
-  const transitSky = computeSky(analysisMoment, profile.lat, profile.lon, profile.tz, profile.ayanamsa, profile.node);
-  const moon = getPlanet(natalSky.grahas, "moon");
-  if (!moon) throw new Error("The natal Moon could not be calculated.");
-  const dasha = vimshottari(birth, moon.lon, analysisMoment);
-  if (!dasha) throw new Error("Vimshottari Dasha is not available for this date.");
-
+  const natalMoon = getPlanet(natalSky.grahas, "moon");
+  if (!natalMoon) throw new Error("The natal Moon could not be calculated.");
   const lagnaSign = signIndex(natalSky.lagna);
-  const moonSign = signIndex(moon.lon);
+  const moonSign = signIndex(natalMoon.lon);
   const av = ashtakavarga(natalSky.grahas, natalSky.lagna);
   const strength = shadbala(natalSky, birth, profile.tz);
   const ratios = Object.fromEntries(
     strength.map((row) => [row.id, row.required > 0 ? row.total / row.required : 1]),
   ) as Partial<Record<GrahaId, number>>;
-  const scores = calculateDashaGocharScores({
-    natal: natalSky.grahas,
-    transit: transitSky.grahas,
-    lagnaSign,
-    moonSign,
-    dasha,
-    sarva: av.sarva,
-    shadbalaRatios: ratios,
+
+  const monthlyConclusions: MonthlyConclusion[] = [];
+  let firstScores: DashaGocharReport["scores"] | null = null;
+  for (const sample of getMonthlySampleDates(request.analysisDate, 12)) {
+    const moment = localDateAtNoon(sample.date, profile.tz);
+    const transit = computeTransitPositions(moment, profile.ayanamsa, profile.node);
+    const dasha = vimshottari(birth, natalMoon.lon, moment);
+    if (!dasha) throw new Error("Vimshottari Dasha is not available for " + sample.month + ".");
+
+    const scores = calculateDashaGocharScores({
+      natal: natalSky.grahas,
+      transit,
+      lagnaSign,
+      moonSign,
+      dasha,
+      sarva: av.sarva,
+      shadbalaRatios: ratios,
+      focus: request.focus,
+    });
+    if (!firstScores) firstScores = scores;
+
+    const activeDasha = [
+      GRAHA_NAME[dasha.mahadasha.lord],
+      GRAHA_NAME[dasha.antardasha.lord],
+      GRAHA_NAME[dasha.pratyantar.lord],
+    ].join("–");
+    monthlyConclusions.push(buildMonthlyConclusion({
+      month: sample.month,
+      date: sample.date,
+      score: scores.selectedScore,
+      focus: request.focus,
+      domains: scores.domains,
+      dasha: activeDasha,
+    }));
+  }
+
+  if (!firstScores || monthlyConclusions.length !== 12) {
+    throw new Error("Gochar could not produce all twelve monthly conclusions.");
+  }
+
+  return {
+    generatedAt: new Date().toISOString(),
+    analysisDate: request.analysisDate,
+    profileName: profile.name || "Saved birth chart",
     focus: request.focus,
-  });
-
-  return createRuleReport({
-    request,
-    natal: natalSky.grahas,
-    transit: transitSky.grahas,
-    lagnaSign,
-    moonSign,
-    dasha,
-    sarva: av.sarva,
-    strength,
-    scores,
-  });
+    scores: firstScores,
+    headline: "12-Month Conclusion Report",
+    executiveSummary: "One concise conclusion for each month, calculated from the saved birth chart, active Vimshottari periods and sidereal Gochar.",
+    sections: [],
+    timingWindows: [],
+    watchouts: [],
+    researchNotes: [],
+    findings: [],
+    rulesApplied: [],
+    ruleBookVersion: RULE_BOOK_VERSION,
+    researchMode: "rules",
+    methodology: firstScores.methodology + " Each monthly paragraph uses a local-noon sample date: the selected date for the first month, then the 15th of each following month.",
+    monthlyConclusions,
+  };
 }
-
 
 function civilDateOffset(startDate: string, days: number): string {
   const [year, month, day] = startDate.split("-").map(Number);

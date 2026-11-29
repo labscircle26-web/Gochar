@@ -64,6 +64,8 @@ export type AnnualActivationChart = {
   methodology: string;
 };
 
+export type MonthlyConclusion = { month: string; date: string; conclusion: string };
+
 export type ReportSection = { title: string; body: string };
 export type TimingWindow = { period: string; theme: string; rationale: string };
 
@@ -94,4 +96,5 @@ export type DashaGocharReport = {
   ruleBookVersion: string;
   researchMode: "rules";
   methodology: string;
+  monthlyConclusions: MonthlyConclusion[];
 };

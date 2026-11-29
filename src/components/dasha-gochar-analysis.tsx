@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { ANALYSIS_DOMAINS, type AnalysisFocus } from "@/lib/astro/dasha-gochar";
 import { generateAnnualDashaGocharChart, generateDashaGocharReport } from "@/lib/astro/dasha-gochar-research";
@@ -27,20 +27,6 @@ function ScoreRing({ score, label }: { score: number; label: string }) {
     <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-seal/20 bg-[#111827] px-3 py-4 text-center">
       <span className={"font-display text-4xl leading-none tabular-nums " + tone}>{score}</span>
       <span className="mt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted">{label}</span>
-    </div>
-  );
-}
-
-function ScoreBar({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="grid gap-1">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="text-muted">{label}</span>
-        <strong className="tabular-nums text-ink">{value}/100</strong>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#293145]">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#9b7434] to-[#f0c14e]" style={{ width: value + "%" }} />
-      </div>
     </div>
   );
 }
@@ -111,7 +97,6 @@ function ActivationTrendChart({ chart }: { chart: AnnualActivationChart }) {
 }
 
 export function DashaGocharAnalysis() {
-  const navigate = useNavigate();
   const [profiles, setProfiles] = useState<BirthProfile[]>([]);
   const [profileId, setProfileId] = useState("");
   const [analysisDate, setAnalysisDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -137,11 +122,6 @@ export function DashaGocharAnalysis() {
   }, []);
 
   const active = profiles.find((profile) => profile.id === profileId) ?? null;
-  const focusLabel = useMemo(
-    () => focus === "overall" ? "Overall" : ANALYSIS_DOMAINS.find((domain) => domain.id === focus)?.label ?? "Overall",
-    [focus],
-  );
-
   async function generate() {
     if (!active || busy || chartBusy) return;
     setBusy(true);
@@ -178,13 +158,6 @@ export function DashaGocharAnalysis() {
     }
   }
 
-  const selectedDomain = report ? report.scores.domains.find((domain) => domain.id === report.focus) : undefined;
-  const selectedScore = report
-    ? report.focus === "overall"
-      ? report.scores.overallScore
-      : selectedDomain?.score ?? report.scores.selectedScore
-    : 0;
-
   return (
     <>
       <DesktopSidebar active="analysis" />
@@ -194,7 +167,7 @@ export function DashaGocharAnalysis() {
             <p className="text-[10px] font-semibold uppercase tracking-[0.23em] text-seal">Rule engine · Parashari framework</p>
             <h1 className="mt-1 font-display text-4xl leading-none sm:text-5xl">Dasha × Gochar Analysis</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted">
-              Combine the saved Janma chart, live Vimshottari periods and selected-date transits using Gochar's built-in Jyotish rule engine. No external AI call is used.
+              Get one clear conclusion for each of the next 12 months, calculated from the saved birth chart, running Dasha and monthly Gochar.
             </p>
           </div>
           <Link to="/charts" className={button}>Birth charts</Link>
@@ -221,7 +194,7 @@ export function DashaGocharAnalysis() {
           </label>
           <div className="grid gap-2">
             <button type="button" className={goldButton} onClick={() => void generate()} disabled={!active || !analysisDate || busy || chartBusy}>
-              {busy ? "Running rules…" : "Generate report"}
+              {busy ? "Preparing 12 months…" : "Generate 12-month report"}
             </button>
             <button type="button" className={button + " border-seal/50 text-seal"} onClick={() => void generateYearChart()} disabled={!active || !analysisDate || busy || chartBusy}>
               {chartBusy ? "Scanning 12 months…" : "1-year energized chart"}
@@ -316,7 +289,7 @@ export function DashaGocharAnalysis() {
               <span className="h-3 w-3 animate-pulse rounded-full bg-seal" />
               <div>
                 <h2 className="font-display text-2xl">Running the rule engine</h2>
-                <p className="text-sm text-muted">Calculating Dasha and Gochar, then evaluating natal promise, planetary lordships, aspects and the rule catalogue.</p>
+                <p className="text-sm text-muted">Calculating one concise conclusion for each month from your saved chart, Dasha and Gochar.</p>
               </div>
             </div>
           </section>
@@ -327,132 +300,30 @@ export function DashaGocharAnalysis() {
             <section className="rounded-xl border border-seal/25 bg-[#101827] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">Rule-based Jyotish engine · {report.analysisDate}</p>
-                  <h2 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">{report.headline}</h2>
-                  <p className="mt-1 text-xs text-muted">{report.profileName} · {report.focus === "overall" ? "Overall" : ANALYSIS_DOMAINS.find((domain) => domain.id === report.focus)?.label} · Generated {new Date(report.generatedAt).toLocaleString()}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">Birth chart × Dasha × Gochar</p>
+                  <h2 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">12-Month Conclusion Report</h2>
+                  <p className="mt-1 text-xs text-muted">
+                    {report.profileName} · {report.focus === "overall" ? "Overall life themes" : ANALYSIS_DOMAINS.find((domain) => domain.id === report.focus)?.label}
+                    · {report.monthlyConclusions[0]?.month} – {report.monthlyConclusions[11]?.month}
+                  </p>
                 </div>
-                <div className="flex gap-2 print:hidden">
-                  <button type="button" className={button} onClick={() => window.print()}>Print / Save PDF</button>
-                  <button type="button" className={button} onClick={() => void navigate({ to: "/charts" })}>Birth chart</button>
-                </div>
+                <button type="button" className={button + " print:hidden"} onClick={() => window.print()}>Print / Save PDF</button>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                <ScoreRing score={selectedScore} label={report.focus === "overall" ? "Overall index" : focusLabel + " index"} />
-                <ScoreRing score={report.scores.components.natalPromise} label="Natal promise" />
-                <ScoreRing score={report.scores.components.dashaSupport} label="Dasha support" />
-                <ScoreRing score={report.scores.components.transitSupport} label="Gochar support" />
-                <ScoreRing score={report.scores.components.ashtakavargaSupport} label="Ashtakavarga" />
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-ink">{report.executiveSummary}</p>
-              <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-                {report.methodology} The number is a symbolic astrology support index, not a probability of an event.
-              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted">Each month has one short conclusion. The engine combines your natal chart, active Vimshottari Dasha and that month’s sidereal Gochar.</p>
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-2">
-              {report.scores.domains.map((domain) => (
-                <div key={domain.id} className="rounded-lg border border-line bg-card p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold text-ink">{domain.label}</h3>
-                      <p className="mt-1 text-xs text-muted">{domain.summary}</p>
-                    </div>
-                    <strong className="font-display text-3xl tabular-nums text-seal">{domain.score}</strong>
-                  </div>
-                  <div className="mt-3 grid gap-2">
-                    <ScoreBar label="Natal promise" value={domain.natalPromise} />
-                    <ScoreBar label="Dasha support" value={domain.dashaSupport} />
-                    <ScoreBar label="Transit activation" value={domain.transitSupport} />
-                    <ScoreBar label="Ashtakavarga support" value={domain.ashtakavargaSupport} />
-                  </div>
-                  <p className="mt-3 text-[11px] text-muted">Houses considered: {domain.houses.join(", ")}</p>
-                </div>
+            <section className="grid gap-3">
+              {report.monthlyConclusions.map((item) => (
+                <article key={item.date} className="rounded-xl border border-line bg-card p-4 sm:p-5 break-inside-avoid">
+                  <h3 className="font-display text-2xl text-seal">{item.month}</h3>
+                  <p className="mt-2 text-sm leading-7 text-ink">{item.conclusion}</p>
+                </article>
               ))}
             </section>
 
-            <section className="grid gap-3 lg:grid-cols-[1.25fr_0.75fr]">
-              <div className="rounded-xl border border-line bg-card p-4 sm:p-5">
-                <h3 className="font-display text-3xl">Bot analysis</h3>
-                <p className="mt-1 text-xs text-muted">Each conclusion is generated from Gochar's explicit rule checks and the chart evidence shown below.</p>
-                <div className="mt-3 grid gap-4">
-                  {report.sections.map((section) => (
-                    <div key={section.title} className="border-t border-line pt-3 first:border-0 first:pt-0">
-                      <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-seal">{section.title}</h4>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{section.body}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 border-t border-line pt-4">
-                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-seal">Triggered chart rules</h4>
-                  <div className="mt-3 grid gap-3">
-                    {report.findings
-                      .filter((finding) => report.focus === "overall" || finding.domainId === report.focus)
-                      .slice(0, 12)
-                      .map((finding, index) => (
-                        <div key={finding.id + finding.domainId + index} className="rounded-lg border border-line bg-[#101827]/60 p-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <strong className="text-sm text-ink">{finding.title}</strong>
-                            <span className="text-[10px] uppercase tracking-wide text-muted">{finding.tone}</span>
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-muted">{finding.domainLabel} · {finding.statement}</p>
-                          {finding.evidence.length ? (
-                            <ul className="mt-2 grid gap-1 pl-4 text-xs text-ink/80">
-                              {finding.evidence.slice(0, 5).map((item, evidenceIndex) => (
-                                <li key={evidenceIndex} className="list-disc">{item}</li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              </div>
-              <aside className="grid content-start gap-3">
-                {report.timingWindows.length ? (
-                  <section className="rounded-xl border border-line bg-card p-4">
-                    <h3 className="font-display text-2xl">Current Dasha periods</h3>
-                    <div className="mt-2 grid gap-3">
-                      {report.timingWindows.map((window, index) => (
-                        <div key={window.period + index} className="border-t border-line pt-2 first:border-0 first:pt-0">
-                          <p className="text-xs font-semibold text-seal">{window.period}</p>
-                          <p className="mt-1 text-sm font-semibold">{window.theme}</p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted">{window.rationale}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
-                {report.watchouts.length ? (
-                  <section className="rounded-xl border border-line bg-card p-4">
-                    <h3 className="font-display text-2xl">Points to watch</h3>
-                    <ul className="mt-2 grid gap-2 pl-4 text-sm text-muted">
-                      {report.watchouts.map((item, index) => <li key={index} className="list-disc">{item}</li>)}
-                    </ul>
-                  </section>
-                ) : null}
-                {report.researchNotes.length ? (
-                  <section className="rounded-xl border border-line bg-card p-4">
-                    <h3 className="font-display text-2xl">Engine notes</h3>
-                    <ul className="mt-2 grid gap-2 pl-4 text-sm text-muted">
-                      {report.researchNotes.map((item, index) => <li key={index} className="list-disc">{item}</li>)}
-                    </ul>
-                  </section>
-                ) : null}
-                <section className="rounded-xl border border-seal/20 bg-[#101827] p-4">
-                  <h3 className="font-display text-2xl">Bot rule engine</h3>
-                  <p className="mt-1 text-xs text-muted">Rules pack v{report.ruleBookVersion} · {report.rulesApplied.length} rule families evaluated · No external AI call</p>
-                  <div className="mt-3 grid gap-3">
-                    {report.rulesApplied.map((rule) => (
-                      <div key={rule.id} className="border-t border-line pt-2 first:border-0 first:pt-0">
-                        <strong className="text-xs text-ink">{rule.title}</strong>
-                        <p className="mt-1 text-[11px] leading-relaxed text-muted">Checks: {rule.checks}</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-ink/80">How it is interpreted: {rule.interpretation}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </aside>
-            </section>
+            <p className="text-[11px] leading-relaxed text-muted">
+              Monthly conclusions are traditional Jyotish interpretations, not guaranteed events or scientifically validated predictions. Each month is sampled at local noon on the selected date for the first month and the 15th for following months.
+            </p>
           </article>
         ) : null}
 
